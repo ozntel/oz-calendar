@@ -235,10 +235,10 @@ export default class OZCalendarPlugin extends Plugin {
 			let fm = cache.frontmatter;
 			for (let k of Object.keys(cache.frontmatter)) {
 				if (k === this.settings.yamlKey) {
-					let fmValue = String(fm[k]);
-					let parsedDayISOString = this.parseDate(fmValue, this.settings.dateFormat).format('YYYY-MM-DD');
-					this.addFilePathToState(parsedDayISOString, file);
-					changeFlag = true;
+					for (let date of this.parseYamlDates(fm[k])) {
+						this.addFilePathToState(date, file);
+						changeFlag = true;
+					}
 				}
 			}
 		}
@@ -256,6 +256,25 @@ export default class OZCalendarPlugin extends Plugin {
 		if (!this.settings.useObsidianLanguage) return dayjs(input, format, strict);
 		const parsed = obsidianMoment(input, format, strict);
 		return parsed.isValid() ? dayjs(parsed.toDate()) : dayjs('invalid');
+	};
+
+	parseYamlDates = (value: unknown): string[] => {
+		if (!Array.isArray(value)) {
+			return [this.parseDate(String(value), this.settings.dateFormat).format('YYYY-MM-DD')];
+		}
+
+		let dates = new Set<string>();
+		for (let item of value) {
+			if (typeof item !== 'string' && typeof item !== 'number' && !(item instanceof Date)) continue;
+			let input = String(item);
+			// Day.js normalizes out-of-range dates in non-strict mode; Moment rejects them.
+			if (!this.settings.useObsidianLanguage && !obsidianMoment(input, this.settings.dateFormat, 'en').isValid()) {
+				continue;
+			}
+			let parsed = this.parseDate(input, this.settings.dateFormat);
+			if (parsed.isValid()) dates.add(parsed.format('YYYY-MM-DD'));
+		}
+		return Array.from(dates);
 	};
 
 	/**
@@ -306,16 +325,8 @@ export default class OZCalendarPlugin extends Plugin {
 				let fm = cache.frontmatter;
 				for (let k of Object.keys(cache.frontmatter)) {
 					if (k === this.settings.yamlKey) {
-						let fmValue = String(fm[k]);
-						let parsedDayISOString = this.parseDate(fmValue, this.settings.dateFormat).format('YYYY-MM-DD');
-						// If date doesn't exist, create a new one
-						if (!(parsedDayISOString in this.OZCALENDARDAYS_STATE)) {
-							this.addFilePathToState(parsedDayISOString, file);
-						} else {
-							// if date exists and note is not in the date list
-							if (!(file.path in this.OZCALENDARDAYS_STATE[parsedDayISOString])) {
-								this.addFilePathToState(parsedDayISOString, file);
-							}
+						for (let date of this.parseYamlDates(fm[k])) {
+							this.addFilePathToState(date, file);
 						}
 					}
 				}
@@ -427,19 +438,12 @@ export default class OZCalendarPlugin extends Plugin {
 					// Check the FM keys vs the provided key by the user in settings
 					for (let k of Object.keys(fm)) {
 						if (k === this.settings.yamlKey) {
-							let fmValue = String(fm[k]);
-							// Parse the date with provided date format
-							let parsedDayJsDate = this.parseDate(fmValue, this.settings.dateFormat);
-							// Take only YYYY-MM-DD part fromt the date as String
-							let parsedDayISOString = parsedDayJsDate.format('YYYY-MM-DD');
-							// Check if it already exists
-							if (parsedDayISOString in OZCalendarDays) {
-								OZCalendarDays[parsedDayISOString] = [
-									...OZCalendarDays[parsedDayISOString],
-									fileToOZItem({ note: mdFile }),
-								];
-							} else {
-								OZCalendarDays[parsedDayISOString] = [fileToOZItem({ note: mdFile })];
+							for (let date of this.parseYamlDates(fm[k])) {
+								if (date in OZCalendarDays) {
+									OZCalendarDays[date] = [...OZCalendarDays[date], fileToOZItem({ note: mdFile })];
+								} else {
+									OZCalendarDays[date] = [fileToOZItem({ note: mdFile })];
+								}
 							}
 						}
 					}
