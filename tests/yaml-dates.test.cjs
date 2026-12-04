@@ -114,3 +114,12 @@ test('YAML date lists honor the configured Obsidian language', () => {
 		moment.locale('en');
 	}
 });
+
+for (const useObsidianLanguage of [false, true]) {
+	test(`YAML date lists accept linked date-only values with the default date-time format (Obsidian language: ${useObsidianLanguage})`, () => {
+	const file = new TFile('note.md');
+	const plugin = createPlugin(file, { date: ['[[2026-12-01]]', '[[2026-12-04]]'] }, useObsidianLanguage);
+	plugin.settings.dateFormat = 'YYYY-MM-DD HH:mm:ss';
+	assert.deepEqual(Object.keys(plugin.getNotesWithDates()), ['2026-12-01', '2026-12-04']);
+	});
+}

@@ -266,12 +266,18 @@ export default class OZCalendarPlugin extends Plugin {
 		let dates = new Set<string>();
 		for (let item of value) {
 			if (typeof item !== 'string' && typeof item !== 'number' && !(item instanceof Date)) continue;
-			let input = String(item);
+			let input = String(item).trim();
+			let wikiLinkMatch = input.match(/^\[\[([^\]|]+)(?:\|[^\]]+)?\]\]$/);
+			if (wikiLinkMatch) input = wikiLinkMatch[1];
 			// Day.js normalizes out-of-range dates in non-strict mode; Moment rejects them.
-			if (!this.settings.useObsidianLanguage && !obsidianMoment(input, this.settings.dateFormat, 'en').isValid()) {
-				continue;
-			}
 			let parsed = this.parseDate(input, this.settings.dateFormat);
+			if (
+				!parsed.isValid() ||
+				(!this.settings.useObsidianLanguage &&
+					!obsidianMoment(input, this.settings.dateFormat, 'en').isValid())
+			) {
+				parsed = this.parseDate(input, 'YYYY-MM-DD', true);
+			}
 			if (parsed.isValid()) dates.add(parsed.format('YYYY-MM-DD'));
 		}
 		return Array.from(dates);
