@@ -34,6 +34,16 @@ created: 2023-03-10 09:48:22
 
 You can use any YAML key instead of "created" and any date format value for the key.
 
+The key can also contain a list of dates. The note appears on each date; invalid list items are ignored. For example, with the key `date` and format `YYYY-MM-DD`:
+
+```md
+---
+date:
+  - "[[2026-11-19]]"
+  - "[[2026-11-21]]"
+---
+```
+
 ### 02 File Name Option as Date Source
 
 The default date source is the YAML Key ("created") as mentioned above. If you want to use the file name as date source that feeds the calendar:
@@ -44,7 +54,7 @@ The default date source is the YAML Key ("created") as mentioned above. If you w
 
 Changes are applied right away, there is no need to reload the plugin.
 
-> Both YAML and File Name options can include additional characters. For the YAML option, the date needs to be at the beginning of the value. For the File Name option, the date can be anywhere in the file name and the first date matching the custom date format is used. For instance, with the date format **YYYY-MM-DD**, file names like '**2023-03-10 This is the file**', '**My file, 2023-03-10**' or '**Book 1, 2023-03-10**' will all be parsed just fine in the calendar. The date in the file name needs to match the date format exactly (e.g. '**2023-3-10**' won't match **YYYY-MM-DD**).
+> Both YAML and File Name options can include additional characters. For the YAML option, the date needs to be at the beginning of the value (or wrapped in an Obsidian link as shown above). For the File Name option, the date can be anywhere in the file name and the first date matching the custom date format is used. For instance, with the date format **YYYY-MM-DD**, file names like '**2023-03-10 This is the file**', '**My file, 2023-03-10**' or '**Book 1, 2023-03-10**' will all be parsed just fine in the calendar. The date in the file name needs to match the date format exactly (e.g. '**2023-3-10**' won't match **YYYY-MM-DD**).
 
 ## Create File Option
 
